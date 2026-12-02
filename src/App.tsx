@@ -4,20 +4,35 @@ import Weather from './components/Weather'
 import BibleVerse from './components/BibleVerse'
 import EventsPanel from './components/EventsPanel'
 
-const photoModules = import.meta.glob<string>(
-  './assets/photos/*.{jpg,jpeg,png,webp,JPG,JPEG,PNG,WEBP}',
-  { eager: true, query: '?url', import: 'default' }
-)
-const photos = Object.values(photoModules)
-
 const ROTATE_INTERVAL = 20000
 const FADE_DURATION = 1000
 
+interface GithubFile {
+  name: string
+  download_url: string
+}
+
 export default function App() {
+  const [photos, setPhotos] = useState<string[]>([])
   const [currentIdx, setCurrentIdx] = useState(0)
-  const [nextIdx, setNextIdx] = useState(1 % Math.max(photos.length, 1))
+  const [nextIdx, setNextIdx] = useState(0)
   const [fading, setFading] = useState(false)
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  useEffect(() => {
+    fetch('https://api.github.com/repos/cjoyner14/dashboard/contents/public/photos')
+      .then(r => r.json())
+      .then((files: GithubFile[]) => {
+        const imgs = files
+          .filter(f => /\.(jpg|jpeg|png|webp)$/i.test(f.name))
+          .map(f => f.download_url)
+        if (imgs.length > 0) {
+          setPhotos(imgs)
+          setNextIdx(imgs.length > 1 ? 1 : 0)
+        }
+      })
+      .catch(() => {})
+  }, [])
 
   useEffect(() => {
     if (photos.length <= 1) return
@@ -38,7 +53,7 @@ export default function App() {
       clearInterval(interval)
       if (timeoutRef.current) clearTimeout(timeoutRef.current)
     }
-  }, [])
+  }, [photos.length])
 
   const hasPhotos = photos.length > 0
 
